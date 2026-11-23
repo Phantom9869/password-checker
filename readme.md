@@ -2,7 +2,15 @@
 A Python CLI tool that evaluates password strength.
 
 ## Usage
+```
 python3 password_checker.py
+```
+The password is hidden as you type. Press Ctrl-C or Ctrl-D to quit.
+
+## Tests
+```
+python3 -m pytest -q
+```
 
 ## Concepts Demonstrated
 - Input validation

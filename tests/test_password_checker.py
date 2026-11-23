@@ -92,3 +92,46 @@ def test_common_punctuation_counts_as_special(password):
 def test_letters_and_digits_alone_do_not_count_as_special():
     result = pc.check_password("HoldWord9A")
     assert any("special" in tip.lower() for tip in result.feedback)
+
+
+@pytest.mark.parametrize("password", ["Passport1!", "MyPassword9", "Opacity_Hold9"])
+def test_row_junction_is_not_treated_as_a_keyboard_sequence(password):
+    # "pas" and "opa" sit on the join between the QWERTY top and home rows
+    # when those rows are concatenated, but they are not a real key run.
+    result = pc.check_password(password)
+    assert all("sequence" not in tip.lower() for tip in result.feedback)
+
+
+@pytest.mark.parametrize(
+    "password",
+    ["abcHold9!", "qweHold9!", "asdHold9!", "Hold123A!", "cbaHold9!", "Hold321A!"],
+)
+def test_real_sequences_are_still_flagged(password):
+    result = pc.check_password(password)
+    assert any("sequence" in tip.lower() for tip in result.feedback)
+
+
+def test_cli_exits_quietly_on_eof(capsys):
+    def raise_eof(_prompt=""):
+        raise EOFError
+
+    original = pc.getpass.getpass
+    pc.getpass.getpass = raise_eof
+    try:
+        pc.main()
+    finally:
+        pc.getpass.getpass = original
+    assert "Bye!" in capsys.readouterr().out
+
+
+def test_cli_exits_quietly_on_keyboard_interrupt(capsys):
+    def raise_kb(_prompt=""):
+        raise KeyboardInterrupt
+
+    original = pc.getpass.getpass
+    pc.getpass.getpass = raise_kb
+    try:
+        pc.main()
+    finally:
+        pc.getpass.getpass = original
+    assert "Bye!" in capsys.readouterr().out

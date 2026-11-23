@@ -31,9 +31,11 @@ _RE_REPEAT  = re.compile(r"(.)\1{2,}")   # 3+ identical chars in a row
 # --- NEW: Keyboard / sequential pattern detection ---
 
 _SEQ_PATTERNS = (
-    "abcdefghijklmnopqrstuvwxyz",   # alphabetical run
-    "qwertyuiopasdfghjklzxcvbnm",   # QWERTY keyboard rows
-    "0123456789",                    # digit run
+    "abcdefghijklmnopqrstuvwxyz",  # alphabetical run
+    "qwertyuiop",                  # QWERTY rows, kept separate so
+    "asdfghjkl",                   # junctions like "pas" are not
+    "zxcvbnm",                     # treated as a keyboard run
+    "0123456789",                  # digit run
 )
 
 def _has_sequence(password: str, min_len: int = 3) -> bool:
@@ -229,15 +231,19 @@ class PasswordChecker:
 
 # --- Entry point: interactive loop ---
 
-if __name__ == "__main__":
+def main() -> None:
     checker = PasswordChecker()
-    print("Password Strength Checker  (Ctrl-C to quit)\n")
+    print("Password Strength Checker  (Ctrl-C or Ctrl-D to quit)\n")
     while True:
         try:
             pw = getpass.getpass("Enter password: ").strip()
             if not pw:
                 continue
             print(checker.check(pw), "\n")
-        except KeyboardInterrupt:
+        except (KeyboardInterrupt, EOFError):
             print("\nBye!")
             break
+
+
+if __name__ == "__main__":
+    main()
