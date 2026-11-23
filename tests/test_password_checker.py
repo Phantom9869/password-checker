@@ -1,0 +1,81 @@
+import pytest
+
+import password_checker as pc
+
+
+STRONG = "Orange!River$91"
+
+
+def test_empty_password_is_very_weak():
+    result = pc.check_password("")
+    assert result.strength is pc.Strength.VERY_WEAK
+    assert result.score == 0.0
+    assert result.entropy == 0.0
+    assert result.crack_time == "instantly"
+    assert result.feedback == ["Password cannot be empty"]
+    assert result.max_score == sum(check.weight for check in pc.CHECKS)
+
+
+@pytest.mark.parametrize("value", [None, 123, b"secret"])
+def test_non_string_password_raises_type_error(value):
+    with pytest.raises(TypeError, match="password must be str"):
+        pc.check_password(value)
+
+
+def test_empty_password_is_not_recorded_as_reused():
+    checker = pc.PasswordChecker()
+    first = checker.check("")
+    second = checker.check("")
+    assert first.reused is False
+    assert second.reused is False
+    # A later real password should also not be marked reused.
+    assert checker.check(STRONG).reused is False
+
+
+def test_common_password_is_flagged():
+    result = pc.check_password("password")
+    assert any("common" in tip.lower() for tip in result.feedback)
+    assert result.strength in {pc.Strength.WEAK, pc.Strength.VERY_WEAK, pc.Strength.MEDIUM}
+
+
+def test_repeated_characters_are_flagged():
+    result = pc.check_password("aaaBBB222!!!")
+    assert any("repeated" in tip.lower() for tip in result.feedback)
+
+
+def test_sequential_characters_are_flagged():
+    result = pc.check_password("abcXYZ789!")
+    assert any("sequence" in tip.lower() for tip in result.feedback)
+
+
+def test_strong_password_has_no_feedback():
+    result = pc.check_password(STRONG)
+    assert result.strength is pc.Strength.STRONG
+    assert result.percentage == 100 or result.percentage >= 85
+    # Missing only the 16+ character bonus is still allowed.
+    assert all("common" not in tip.lower() and "sequence" not in tip.lower()
+               and "repeated" not in tip.lower() for tip in result.feedback)
+
+
+def test_exclamation_mark_counts_as_special():
+    result = pc.check_password("Abcdefgh!12")
+    assert all("special" not in tip.lower() for tip in result.feedback)
+
+
+def test_session_reuse_and_clear_history():
+    checker = pc.PasswordChecker()
+    first = checker.check(STRONG)
+    second = checker.check(STRONG)
+    assert first.reused is False
+    assert second.reused is True
+    assert "Already used" in str(second)
+    checker.clear_history()
+    assert checker.check(STRONG).reused is False
+
+
+def test_result_string_includes_score_and_entropy():
+    text = str(pc.check_password(STRONG))
+    assert "Strength" in text
+    assert "Score" in text
+    assert "Entropy" in text
+    assert "Crack time" in text

@@ -162,10 +162,24 @@ def check_password(
         checks:   Rule list — injectable for testing or custom policies.
         policy:   Strength-classification thresholds.
     """
-    score, max_score, feedback = 0.0, 0.0, []
+    if not isinstance(password, str):
+        raise TypeError(f"password must be str, not {type(password).__name__}")
+
+    max_score = sum(check.weight for check in checks)
+    if password == "":
+        # Vacuous passes of the "avoid ..." checks would otherwise score this
+        # as merely WEAK, with a non-zero crack-time estimate.
+        return PasswordResult(
+            score=0.0,
+            max_score=max_score,
+            entropy=0.0,
+            strength=Strength.VERY_WEAK,
+            feedback=["Password cannot be empty"],
+        )
+
+    score, feedback = 0.0, []
 
     for check in checks:
-        max_score += check.weight
         if check.test(password):
             score += check.weight
         else:
@@ -201,8 +215,10 @@ class PasswordChecker:
         self._history: set[str] = set()
 
     def check(self, password: str) -> PasswordResult:
-        digest = hashlib.sha256(password.encode()).hexdigest()
         result = check_password(password, self._checks, self._policy)
+        if password == "":
+            return result
+        digest = hashlib.sha256(password.encode("utf-8")).hexdigest()
         result.reused = digest in self._history
         self._history.add(digest)
         return result
