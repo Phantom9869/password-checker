@@ -79,3 +79,16 @@ def test_result_string_includes_score_and_entropy():
     assert "Score" in text
     assert "Entropy" in text
     assert "Crack time" in text
+
+
+@pytest.mark.parametrize("password", ["My_PassWord12", "Hold-Word9A", "Hold+Word9A", "Hold=Word9A"])
+def test_common_punctuation_counts_as_special(password):
+    result = pc.check_password(password)
+    assert all("special" not in tip.lower() for tip in result.feedback)
+    # Underscore and friends should also enlarge the entropy character pool.
+    assert result.entropy == pytest.approx(len(password) * __import__("math").log2(26 + 26 + 10 + 32))
+
+
+def test_letters_and_digits_alone_do_not_count_as_special():
+    result = pc.check_password("HoldWord9A")
+    assert any("special" in tip.lower() for tip in result.feedback)

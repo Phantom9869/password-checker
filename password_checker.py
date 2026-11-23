@@ -24,7 +24,8 @@ class Strength(Enum):          # NEW: four tiers instead of three
 _RE_UPPER   = re.compile(r"[A-Z]")
 _RE_LOWER   = re.compile(r"[a-z]")
 _RE_DIGIT   = re.compile(r"\d")
-_RE_SPECIAL = re.compile(r'[!@#$%^&*(),.?":{}|<>]')
+# Any non-alphanumeric character counts, including _, -, +, =, and quotes.
+_RE_SPECIAL = re.compile(r"[^A-Za-z0-9]")
 _RE_REPEAT  = re.compile(r"(.)\1{2,}")   # 3+ identical chars in a row
 
 # --- NEW: Keyboard / sequential pattern detection ---
@@ -107,7 +108,7 @@ CHECKS: list[Check] = [
     Check(lambda p: bool(_RE_UPPER.search(p)),       "Add uppercase letters"),
     Check(lambda p: bool(_RE_LOWER.search(p)),       "Add lowercase letters"),
     Check(lambda p: bool(_RE_DIGIT.search(p)),       "Add numbers"),
-    Check(lambda p: bool(_RE_SPECIAL.search(p)),     "Add special characters (!@#$ etc)"),
+    Check(lambda p: bool(_RE_SPECIAL.search(p)),     "Add special characters (e.g. !@#_-)"),
     # Negative patterns — weight 1.5× (failing these hurts more than simple rule misses)
     Check(lambda p: not _RE_REPEAT.search(p),        "Avoid repeated characters (e.g. 'aaa')",          weight=1.5),
     Check(lambda p: not _has_sequence(p),            "Avoid sequences (e.g. 'abc', '123', 'qwerty')",   weight=1.5),
