@@ -135,3 +135,43 @@ def test_cli_exits_quietly_on_keyboard_interrupt(capsys):
     finally:
         pc.getpass.getpass = original
     assert "Bye!" in capsys.readouterr().out
+
+
+def test_cli_keeps_leading_and_trailing_spaces(monkeypatch):
+    seen = []
+    calls = {"n": 0}
+
+    def fake_getpass(_prompt=""):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return "  secret  "
+        raise EOFError
+
+    def fake_check(self, password):
+        seen.append(password)
+        return pc.check_password(password)
+
+    monkeypatch.setattr(pc.getpass, "getpass", fake_getpass)
+    monkeypatch.setattr(pc.PasswordChecker, "check", fake_check)
+    pc.main()
+    assert seen == ["  secret  "]
+
+
+def test_spaces_only_password_is_checked_not_skipped(monkeypatch):
+    seen = []
+    calls = {"n": 0}
+
+    def fake_getpass(_prompt=""):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return "   "
+        raise EOFError
+
+    def fake_check(self, password):
+        seen.append(password)
+        return pc.check_password(password)
+
+    monkeypatch.setattr(pc.getpass, "getpass", fake_getpass)
+    monkeypatch.setattr(pc.PasswordChecker, "check", fake_check)
+    pc.main()
+    assert seen == ["   "]

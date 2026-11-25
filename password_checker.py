@@ -236,8 +236,9 @@ def main() -> None:
     print("Password Strength Checker  (Ctrl-C or Ctrl-D to quit)\n")
     while True:
         try:
-            pw = getpass.getpass("Enter password: ").strip()
-            if not pw:
+            # Keep leading and trailing spaces: they are part of the password.
+            pw = getpass.getpass("Enter password: ")
+            if pw == "":
                 continue
             print(checker.check(pw), "\n")
         except (KeyboardInterrupt, EOFError):
