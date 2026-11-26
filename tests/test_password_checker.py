@@ -38,6 +38,31 @@ def test_common_password_is_flagged():
     assert result.strength in {pc.Strength.WEAK, pc.Strength.VERY_WEAK, pc.Strength.MEDIUM}
 
 
+def test_fullwidth_common_password_is_flagged():
+    # Fullwidth "ｐａｓｓｗｏｒｄ" is "password" after NFKC, and must not slip through.
+    result = pc.check_password("ｐａｓｓｗｏｒｄ")
+    assert any("common" in tip.lower() for tip in result.feedback)
+
+
+def test_fullwidth_letters_count_toward_character_classes():
+    # Fullwidth "A", "j", "1", and "!" should count as upper, lower, digit, special.
+    # "AjKm!PqR12" avoids alphabetical and keyboard runs.
+    fullwidth = "ＡｊＫｍ！ＰｑＲ１２"
+    ascii_equiv = "AjKm!PqR12"
+    result = pc.check_password(fullwidth)
+    assert all(
+        keyword not in tip.lower()
+        for tip in result.feedback
+        for keyword in ("uppercase", "lowercase", "number", "special")
+    )
+    assert result.entropy == pytest.approx(pc.check_password(ascii_equiv).entropy)
+
+
+def test_fullwidth_sequence_is_flagged():
+    result = pc.check_password("ｚｘｃHold9!")
+    assert any("sequence" in tip.lower() for tip in result.feedback)
+
+
 def test_repeated_characters_are_flagged():
     result = pc.check_password("aaaBBB222!!!")
     assert any("repeated" in tip.lower() for tip in result.feedback)

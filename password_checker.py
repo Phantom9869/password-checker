@@ -1,6 +1,7 @@
 import re
 import math
 import hashlib
+import unicodedata
 import getpass
 from dataclasses import dataclass, field
 from enum import Enum
@@ -38,9 +39,14 @@ _SEQ_PATTERNS = (
     "0123456789",                  # digit run
 )
 
+def _folded(password: str) -> str:
+    """Compatibility-normalize so fullwidth letters are scored as themselves."""
+    return unicodedata.normalize("NFKC", password)
+
+
 def _has_sequence(password: str, min_len: int = 3) -> bool:
     """True if the password contains a sequential or keyboard run (forward or reversed)."""
-    p = password.lower()
+    p = _folded(password).lower()
     for seq in _SEQ_PATTERNS:
         for i in range(len(seq) - min_len + 1):
             chunk = seq[i : i + min_len]
@@ -62,11 +68,12 @@ _GUESSES_PER_SEC = 10_000_000_000   # 10 B/s: modern GPU, offline attack
 
 def _entropy_bits(password: str) -> float:
     """Estimate entropy (bits) from the character classes actually used."""
+    folded = _folded(password)
     pool = 0
-    if _RE_LOWER.search(password):   pool += 26
-    if _RE_UPPER.search(password):   pool += 26
-    if _RE_DIGIT.search(password):   pool += 10
-    if _RE_SPECIAL.search(password): pool += 32
+    if _RE_LOWER.search(folded):   pool += 26
+    if _RE_UPPER.search(folded):   pool += 26
+    if _RE_DIGIT.search(folded):   pool += 10
+    if _RE_SPECIAL.search(folded): pool += 32
     return len(password) * math.log2(pool) if pool else 0.0
 
 def _crack_label(entropy: float) -> str:
@@ -107,14 +114,14 @@ CHECKS: list[Check] = [
     Check(lambda p: len(p) >= 12,                    "Use 12+ characters for extra strength", weight=2.0),
     Check(lambda p: len(p) >= 16,                    "16+ chars is near-uncrackable",         weight=1.0),
     # Standard complexity — weight 1×
-    Check(lambda p: bool(_RE_UPPER.search(p)),       "Add uppercase letters"),
-    Check(lambda p: bool(_RE_LOWER.search(p)),       "Add lowercase letters"),
-    Check(lambda p: bool(_RE_DIGIT.search(p)),       "Add numbers"),
-    Check(lambda p: bool(_RE_SPECIAL.search(p)),     "Add special characters (e.g. !@#_-)"),
+    Check(lambda p: bool(_RE_UPPER.search(_folded(p))), "Add uppercase letters"),
+    Check(lambda p: bool(_RE_LOWER.search(_folded(p))), "Add lowercase letters"),
+    Check(lambda p: bool(_RE_DIGIT.search(_folded(p))), "Add numbers"),
+    Check(lambda p: bool(_RE_SPECIAL.search(_folded(p))), "Add special characters (e.g. !@#_-)"),
     # Negative patterns — weight 1.5× (failing these hurts more than simple rule misses)
-    Check(lambda p: not _RE_REPEAT.search(p),        "Avoid repeated characters (e.g. 'aaa')",          weight=1.5),
+    Check(lambda p: not _RE_REPEAT.search(_folded(p)), "Avoid repeated characters (e.g. 'aaa')",        weight=1.5),
     Check(lambda p: not _has_sequence(p),            "Avoid sequences (e.g. 'abc', '123', 'qwerty')",   weight=1.5),
-    Check(lambda p: p.lower() not in _COMMON,        "Avoid common passwords",                           weight=1.5),
+    Check(lambda p: _folded(p).lower() not in _COMMON, "Avoid common passwords",                        weight=1.5),
 ]
 
 # --- Result ---
