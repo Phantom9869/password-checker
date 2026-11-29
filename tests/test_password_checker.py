@@ -98,6 +98,18 @@ def test_session_reuse_and_clear_history():
     assert checker.check(STRONG).reused is False
 
 
+def test_fullwidth_twin_is_flagged_as_session_reuse():
+    # "Ｏｒａｎｇｅ！Ｒｉｖｅｒ＄９１" is STRONG after NFKC, so it must
+    # be treated as the same password already used in this session.
+    fullwidth = "Ｏｒａｎｇｅ！Ｒｉｖｅｒ＄９１"
+    assert pc._folded(fullwidth) == STRONG
+    checker = pc.PasswordChecker()
+    assert checker.check(STRONG).reused is False
+    second = checker.check(fullwidth)
+    assert second.reused is True
+    assert "Already used" in str(second)
+
+
 def test_result_string_includes_score_and_entropy():
     text = str(pc.check_password(STRONG))
     assert "Strength" in text

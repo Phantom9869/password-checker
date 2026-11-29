@@ -228,7 +228,9 @@ class PasswordChecker:
         result = check_password(password, self._checks, self._policy)
         if password == "":
             return result
-        digest = hashlib.sha256(password.encode("utf-8")).hexdigest()
+        # Same compatibility folding as the strength checks, so a
+        # fullwidth password and its plain equivalent count as reuse.
+        digest = hashlib.sha256(_folded(password).encode("utf-8")).hexdigest()
         result.reused = digest in self._history
         self._history.add(digest)
         return result
