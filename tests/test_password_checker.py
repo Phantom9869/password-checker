@@ -38,6 +38,18 @@ def test_common_password_is_flagged():
     assert result.strength in {pc.Strength.WEAK, pc.Strength.VERY_WEAK, pc.Strength.MEDIUM}
 
 
+@pytest.mark.parametrize("password", ["password!", "Password!", "welcome2024", "Qwerty123", "123456!"])
+def test_decorated_common_password_is_flagged(password):
+    result = pc.check_password(password)
+    assert any("common" in tip.lower() for tip in result.feedback)
+
+
+def test_unrelated_word_is_not_treated_as_common():
+    # "master" is blocklisted, but it must not match inside "masterpiece".
+    result = pc.check_password("Masterpiece!Hold9")
+    assert all("common" not in tip.lower() for tip in result.feedback)
+
+
 def test_fullwidth_common_password_is_flagged():
     # Fullwidth "ｐａｓｓｗｏｒｄ" is "password" after NFKC, and must not slip through.
     result = pc.check_password("ｐａｓｓｗｏｒｄ")

@@ -44,6 +44,25 @@ def _folded(password: str) -> str:
     return unicodedata.normalize("NFKC", password)
 
 
+def _is_common(password: str) -> bool:
+    """True if the password is a known common password, possibly decorated.
+
+    Trailing punctuation or a short trailing number (``password!``,
+    ``Welcome2024``) must not hide a blocklisted word. The match is on the
+    whole word, not a substring, so ``masterpiece`` is not treated as
+    ``master``.
+    """
+    folded = _folded(password).lower()
+    if folded in _COMMON:
+        return True
+    core = re.sub(r"^[^a-z0-9]+", "", folded)
+    core = re.sub(r"[^a-z0-9]+$", "", core)
+    if core in _COMMON:
+        return True
+    stripped = re.sub(r"[0-9]{1,4}$", "", core)
+    return bool(stripped) and stripped in _COMMON
+
+
 def _has_sequence(password: str, min_len: int = 3) -> bool:
     """True if the password contains a sequential or keyboard run (forward or reversed)."""
     p = _folded(password).lower()
@@ -121,7 +140,7 @@ CHECKS: list[Check] = [
     # Negative patterns — weight 1.5× (failing these hurts more than simple rule misses)
     Check(lambda p: not _RE_REPEAT.search(_folded(p)), "Avoid repeated characters (e.g. 'aaa')",        weight=1.5),
     Check(lambda p: not _has_sequence(p),            "Avoid sequences (e.g. 'abc', '123', 'qwerty')",   weight=1.5),
-    Check(lambda p: _folded(p).lower() not in _COMMON, "Avoid common passwords",                        weight=1.5),
+    Check(lambda p: not _is_common(p),               "Avoid common passwords",                        weight=1.5),
 ]
 
 # --- Result ---
