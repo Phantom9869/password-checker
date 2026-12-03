@@ -47,20 +47,28 @@ def _folded(password: str) -> str:
 def _is_common(password: str) -> bool:
     """True if the password is a known common password, possibly decorated.
 
-    Trailing punctuation or a short trailing number (``password!``,
-    ``Welcome2024``) must not hide a blocklisted word. The match is on the
-    whole word, not a substring, so ``masterpiece`` is not treated as
-    ``master``.
+    Leading or trailing punctuation, and a short leading or trailing number
+    (``password!``, ``Welcome2024``, ``Welcome!2024``, ``2024Welcome``),
+    must not hide a blocklisted word. The match is on the whole word, not a
+    substring, so ``masterpiece`` is not treated as ``master``.
     """
     folded = _folded(password).lower()
-    if folded in _COMMON:
-        return True
-    core = re.sub(r"^[^a-z0-9]+", "", folded)
-    core = re.sub(r"[^a-z0-9]+$", "", core)
-    if core in _COMMON:
-        return True
-    stripped = re.sub(r"[0-9]{1,4}$", "", core)
-    return bool(stripped) and stripped in _COMMON
+    core = folded
+    while core:
+        if core in _COMMON:
+            return True
+        # Strip one decoration at a time so a common password that is
+        # itself all digits (``123456!``) is recognized before any digits
+        # are removed.
+        nxt = re.sub(r"^[^a-z0-9]+|[^a-z0-9]+$", "", core)
+        if nxt == core:
+            nxt = re.sub(r"^[0-9]{1,4}", "", core)
+        if nxt == core:
+            nxt = re.sub(r"[0-9]{1,4}$", "", core)
+        if nxt == core:
+            break
+        core = nxt
+    return False
 
 
 def _has_sequence(password: str, min_len: int = 3) -> bool:

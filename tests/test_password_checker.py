@@ -38,7 +38,7 @@ def test_common_password_is_flagged():
     assert result.strength in {pc.Strength.WEAK, pc.Strength.VERY_WEAK, pc.Strength.MEDIUM}
 
 
-@pytest.mark.parametrize("password", ["password!", "Password!", "welcome2024", "Qwerty123", "123456!"])
+@pytest.mark.parametrize("password", ["password!", "Password!", "welcome2024", "Qwerty123", "123456!", "welcome!2024", "2024Welcome", "Password!2024!"])
 def test_decorated_common_password_is_flagged(password):
     result = pc.check_password(password)
     assert any("common" in tip.lower() for tip in result.feedback)
