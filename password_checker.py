@@ -267,7 +267,7 @@ class PasswordChecker:
 
 # --- Entry point: interactive loop ---
 
-def main() -> None:
+def main() -> int:
     checker = PasswordChecker()
     print("Password Strength Checker  (Ctrl-C or Ctrl-D to quit)\n")
     while True:
@@ -279,8 +279,8 @@ def main() -> None:
             print(checker.check(pw), "\n")
         except (KeyboardInterrupt, EOFError):
             print("\nBye!")
-            break
+            return 130
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

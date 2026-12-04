@@ -167,9 +167,10 @@ def test_cli_exits_quietly_on_eof(capsys):
     original = pc.getpass.getpass
     pc.getpass.getpass = raise_eof
     try:
-        pc.main()
+        code = pc.main()
     finally:
         pc.getpass.getpass = original
+    assert code == 130
     assert "Bye!" in capsys.readouterr().out
 
 
@@ -180,9 +181,10 @@ def test_cli_exits_quietly_on_keyboard_interrupt(capsys):
     original = pc.getpass.getpass
     pc.getpass.getpass = raise_kb
     try:
-        pc.main()
+        code = pc.main()
     finally:
         pc.getpass.getpass = original
+    assert code == 130
     assert "Bye!" in capsys.readouterr().out
 
 
