@@ -44,18 +44,37 @@ def _folded(password: str) -> str:
     return unicodedata.normalize("NFKC", password)
 
 
+# Common leetspeak substitutions. "1" is tried as both "i" and "l".
+_LEET_TO_LETTER = str.maketrans({
+    "@": "a",
+    "4": "a",
+    "0": "o",
+    "3": "e",
+    "5": "s",
+    "$": "s",
+    "7": "t",
+})
+
+
+def _deleeted(text: str) -> set[str]:
+    """Return text plus forms with common leetspeak undone."""
+    base = text.translate(_LEET_TO_LETTER)
+    return {text, base.replace("1", "i"), base.replace("1", "l")}
+
+
 def _is_common(password: str) -> bool:
     """True if the password is a known common password, possibly decorated.
 
-    Leading or trailing punctuation, and a short leading or trailing number
+    Leading or trailing punctuation, a short leading or trailing number
     (``password!``, ``Welcome2024``, ``Welcome!2024``, ``2024Welcome``),
-    must not hide a blocklisted word. The match is on the whole word, not a
+    and common leetspeak (``p@ssw0rd``, ``l3tmein``, ``@dmin``) must not
+    hide a blocklisted word. The match is on the whole word, not a
     substring, so ``masterpiece`` is not treated as ``master``.
     """
     folded = _folded(password).lower()
     core = folded
     while core:
-        if core in _COMMON:
+        if any(variant in _COMMON for variant in _deleeted(core)):
             return True
         # Strip one decoration at a time so a common password that is
         # itself all digits (``123456!``) is recognized before any digits

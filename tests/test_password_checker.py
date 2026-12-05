@@ -50,6 +50,20 @@ def test_unrelated_word_is_not_treated_as_common():
     assert all("common" not in tip.lower() for tip in result.feedback)
 
 
+@pytest.mark.parametrize("password", [
+    "p@ssw0rd", "P@ssw0rd", "passw0rd", "p4ssword", "pa$$w0rd",
+    "l3tmein", "@dmin", "Adm1n", "p@ssw0rd!2024",
+])
+def test_leetspeak_common_password_is_flagged(password):
+    result = pc.check_password(password)
+    assert any("common" in tip.lower() for tip in result.feedback)
+
+
+def test_leetspeak_does_not_flag_an_unrelated_word():
+    result = pc.check_password("m4sterpiece")
+    assert all("common" not in tip.lower() for tip in result.feedback)
+
+
 def test_fullwidth_common_password_is_flagged():
     # Fullwidth "ｐａｓｓｗｏｒｄ" is "password" after NFKC, and must not slip through.
     result = pc.check_password("ｐａｓｓｗｏｒｄ")
