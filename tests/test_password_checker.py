@@ -16,6 +16,15 @@ def test_empty_password_is_very_weak():
     assert result.max_score == sum(check.weight for check in pc.CHECKS)
 
 
+@pytest.mark.parametrize("password", [" ", "   ", "\t", "\n", " \t\n "])
+def test_whitespace_only_password_is_treated_as_empty(password):
+    result = pc.check_password(password)
+    assert result.strength is pc.Strength.VERY_WEAK
+    assert result.score == 0.0
+    assert result.entropy == 0.0
+    assert result.feedback == ["Password cannot be empty"]
+
+
 @pytest.mark.parametrize("value", [None, 123, b"secret"])
 def test_non_string_password_raises_type_error(value):
     with pytest.raises(TypeError, match="password must be str"):

@@ -222,9 +222,10 @@ def check_password(
         raise TypeError(f"password must be str, not {type(password).__name__}")
 
     max_score = sum(check.weight for check in checks)
-    if password == "":
+    if password == "" or password.strip() == "":
         # Vacuous passes of the "avoid ..." checks would otherwise score this
-        # as merely WEAK, with a non-zero crack-time estimate.
+        # as merely WEAK, with a non-zero crack-time estimate. Spaces alone
+        # would also pick up the "special character" point.
         return PasswordResult(
             score=0.0,
             max_score=max_score,
