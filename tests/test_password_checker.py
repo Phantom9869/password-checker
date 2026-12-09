@@ -249,3 +249,10 @@ def test_spaces_only_password_is_checked_not_skipped(monkeypatch):
     monkeypatch.setattr(pc.PasswordChecker, "check", fake_check)
     pc.main()
     assert seen == ["   "]
+
+
+@pytest.mark.parametrize("password", ["a" * 300, "Ab1!Zk9#" * 100, "x" * 5000])
+def test_very_long_password_does_not_overflow_crack_time(password):
+    result = pc.check_password(password)
+    assert result.crack_time == "centuries"
+    assert "centuries" in str(result)

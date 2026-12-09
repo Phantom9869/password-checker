@@ -124,6 +124,11 @@ def _entropy_bits(password: str) -> float:
 
 def _crack_label(entropy: float) -> str:
     """Translate entropy (bits) to a human-readable offline crack-time."""
+    # A float overflows above 2**1023. Anything that long is "centuries"
+    # anyway, so skip the exponent instead of crashing on very long passwords.
+    if entropy >= 1024:
+        return "centuries"
+
     secs = (2.0 ** entropy) / _GUESSES_PER_SEC / 2.0  # /2 = average case
 
     thresholds = [
