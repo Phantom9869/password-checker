@@ -256,3 +256,30 @@ def test_very_long_password_does_not_overflow_crack_time(password):
     result = pc.check_password(password)
     assert result.crack_time == "centuries"
     assert "centuries" in str(result)
+
+
+@pytest.mark.parametrize("password", [
+    "abcabc", "abcabcabcabc", "passwordpassword", "abababab",
+    "a1a1a1a1", "PasswordPassword", "ａｂｃａｂｃ",
+])
+def test_repeated_block_is_flagged(password):
+    result = pc.check_password(password)
+    assert any("block" in tip.lower() for tip in result.feedback)
+
+
+@pytest.mark.parametrize("password", ["abcabd", "banana", "Xk9#mQ2vLp7!wR4z", "Tr0ub4dour&x"])
+def test_non_repeating_password_is_not_flagged_as_block(password):
+    result = pc.check_password(password)
+    assert all("block" not in tip.lower() for tip in result.feedback)
+
+
+def test_single_repeated_character_is_not_also_a_block():
+    assert pc._is_repeated_block("aaaaaa") is False
+    result = pc.check_password("aaaaaa")
+    assert any("repeated characters" in tip.lower() for tip in result.feedback)
+
+
+def test_doubled_common_password_scores_lower_than_before():
+    # "passwordpassword" used to score MEDIUM 77% with no hint about the repeat.
+    result = pc.check_password("passwordpassword")
+    assert result.percentage < 77

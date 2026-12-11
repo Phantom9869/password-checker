@@ -90,6 +90,24 @@ def _is_common(password: str) -> bool:
     return False
 
 
+def _is_repeated_block(password: str) -> bool:
+    """True if the whole password is a shorter block repeated two or more times.
+
+    ``abcabc``, ``passwordpassword`` and ``a1a1a1a1`` are each built from one
+    short piece, so they are far easier to guess than their length suggests.
+    A single repeated character (``aaaaaa``) is left to the repeated-character
+    check, which already reports it.
+    """
+    p = _folded(password).lower()
+    n = len(p)
+    if len(set(p)) < 2:
+        return False
+    for size in range(2, n // 2 + 1):
+        if n % size == 0 and p == p[:size] * (n // size):
+            return True
+    return False
+
+
 def _has_sequence(password: str, min_len: int = 3) -> bool:
     """True if the password contains a sequential or keyboard run (forward or reversed)."""
     p = _folded(password).lower()
@@ -171,6 +189,7 @@ CHECKS: list[Check] = [
     Check(lambda p: bool(_RE_SPECIAL.search(_folded(p))), "Add special characters (e.g. !@#_-)"),
     # Negative patterns — weight 1.5× (failing these hurts more than simple rule misses)
     Check(lambda p: not _RE_REPEAT.search(_folded(p)), "Avoid repeated characters (e.g. 'aaa')",        weight=1.5),
+    Check(lambda p: not _is_repeated_block(p),        "Avoid repeating the same block (e.g. 'abcabc')",  weight=1.5),
     Check(lambda p: not _has_sequence(p),            "Avoid sequences (e.g. 'abc', '123', 'qwerty')",   weight=1.5),
     Check(lambda p: not _is_common(p),               "Avoid common passwords",                        weight=1.5),
 ]
