@@ -283,3 +283,25 @@ def test_doubled_common_password_scores_lower_than_before():
     # "passwordpassword" used to score MEDIUM 77% with no hint about the repeat.
     result = pc.check_password("passwordpassword")
     assert result.percentage < 77
+
+
+@pytest.mark.parametrize("password", [
+    "drowssap",
+    "nimda",
+    "DROWSSAP",
+    "drowssap123",
+    "!drowssap",
+    "dr0wss@p",
+    "nogard",
+])
+def test_reversed_common_password_is_flagged(password):
+    # "drowssap" is "password" typed backwards, a common trick that used to
+    # slip past the blocklist.
+    assert pc._is_common(password) is True
+    result = pc.check_password(password)
+    assert "Avoid common passwords" in result.feedback
+
+
+@pytest.mark.parametrize("password", ["masterpiece", "qwertyui", "correct horse"])
+def test_unrelated_password_is_not_flagged_as_reversed_common(password):
+    assert pc._is_common(password) is False

@@ -74,8 +74,11 @@ def _is_common(password: str) -> bool:
     folded = _folded(password).lower()
     core = folded
     while core:
-        if any(variant in _COMMON for variant in _deleeted(core)):
-            return True
+        # A common password typed backwards (drowssap, nimda) is
+        # just as guessable, so check the reversed core too.
+        for form in (core, core[::-1]):
+            if any(variant in _COMMON for variant in _deleeted(form)):
+                return True
         # Strip one decoration at a time so a common password that is
         # itself all digits (``123456!``) is recognized before any digits
         # are removed.

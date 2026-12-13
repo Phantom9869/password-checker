@@ -16,5 +16,5 @@ python3 -m pytest -q
 - Input validation
 - Regex pattern matching
 - Basic authentication security principles
-- Common-password blocklist, including simple decorations like a trailing year or `!`
+- Common-password blocklist, including simple decorations like a trailing year or `!`, leetspeak, and the word typed backwards
 
