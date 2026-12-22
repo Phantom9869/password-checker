@@ -111,6 +111,22 @@ def _is_repeated_block(password: str) -> bool:
     return False
 
 
+# Vertical walks down the keyboard, such as 1qaz, 2wsx or qaz. These are
+# common building blocks of passwords like 1qaz2wsx and zaq12wsx.
+_KEYBOARD_COLUMNS = ("1qaz", "2wsx", "3edc", "4rfv", "5tgb", "6yhn", "7ujm", "8ik", "9ol", "0p")
+
+
+def _has_keyboard_column(password: str, min_len: int = 3) -> bool:
+    """True if the password contains a vertical keyboard run (forward or reversed)."""
+    p = _folded(password).lower()
+    for column in _KEYBOARD_COLUMNS:
+        for i in range(len(column) - min_len + 1):
+            chunk = column[i : i + min_len]
+            if chunk in p or chunk[::-1] in p:
+                return True
+    return False
+
+
 def _has_sequence(password: str, min_len: int = 3) -> bool:
     """True if the password contains a sequential or keyboard run (forward or reversed)."""
     p = _folded(password).lower()
@@ -194,6 +210,7 @@ CHECKS: list[Check] = [
     Check(lambda p: not _RE_REPEAT.search(_folded(p)), "Avoid repeated characters (e.g. 'aaa')",        weight=1.5),
     Check(lambda p: not _is_repeated_block(p),        "Avoid repeating the same block (e.g. 'abcabc')",  weight=1.5),
     Check(lambda p: not _has_sequence(p),            "Avoid sequences (e.g. 'abc', '123', 'qwerty')",   weight=1.5),
+    Check(lambda p: not _has_keyboard_column(p),     "Avoid keyboard columns (e.g. '1qaz', '2wsx')",    weight=1.5),
     Check(lambda p: not _is_common(p),               "Avoid common passwords",                        weight=1.5),
 ]
 

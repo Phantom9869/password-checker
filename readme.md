@@ -17,4 +17,5 @@ python3 -m pytest -q
 - Regex pattern matching
 - Basic authentication security principles
 - Common-password blocklist, including simple decorations like a trailing year or `!`, leetspeak, and the word typed backwards
+- Keyboard patterns: runs along a row and vertical runs down a column (e.g. 1qaz, 2wsx)
 

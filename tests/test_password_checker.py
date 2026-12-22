@@ -305,3 +305,35 @@ def test_reversed_common_password_is_flagged(password):
 @pytest.mark.parametrize("password", ["masterpiece", "qwertyui", "correct horse"])
 def test_unrelated_password_is_not_flagged_as_reversed_common(password):
     assert pc._is_common(password) is False
+
+
+def _column_flagged(password):
+    return any("keyboard columns" in tip for tip in pc.check_password(password).feedback)
+
+
+@pytest.mark.parametrize(
+    "password",
+    ["1qaz2wsx", "zaq12wsx", "qazwsx", "3edc4rfv", "1qaz!Xk9#mQ", "Mju7aaaa", "ZAQ1mkp"],
+)
+def test_keyboard_column_is_flagged(password):
+    assert _column_flagged(password)
+
+
+@pytest.mark.parametrize("password", ["Xk9#mQ2vLp7!", "Tr0ub4dor&3", "plaza9!Km", "mango", "qaws12"])
+def test_password_without_keyboard_column_is_not_flagged(password):
+    assert not _column_flagged(password)
+
+
+def test_fullwidth_keyboard_column_is_flagged():
+    assert _column_flagged("１ｑａｚ\u00b2Wsx")
+
+
+def test_keyboard_column_lowers_the_score():
+    flagged = pc.check_password("1qaz!Xk9#mQ")
+    # "9mK" is not part of a column; "1qa" would be the start of "1qaz".
+    plain = pc.check_password("9mKw!Xk9#mQ")
+    assert flagged.score < plain.score
+
+
+def test_two_letter_column_piece_is_not_flagged():
+    assert not pc._has_keyboard_column("qa7!mKp2")
