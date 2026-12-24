@@ -18,4 +18,5 @@ python3 -m pytest -q
 - Basic authentication security principles
 - Common-password blocklist, including simple decorations like a trailing year or `!`, leetspeak, and the word typed backwards
 - Keyboard patterns: runs along a row and vertical runs down a column (e.g. 1qaz, 2wsx)
+- Dates: birthdays and other calendar dates, written as 01011990, 19900101, 010190 or 01/01/1990
 

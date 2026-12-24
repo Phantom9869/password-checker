@@ -337,3 +337,69 @@ def test_keyboard_column_lowers_the_score():
 
 def test_two_letter_column_piece_is_not_flagged():
     assert not pc._has_keyboard_column("qa7!mKp2")
+
+
+DATE_TIP = "dates"
+
+
+@pytest.mark.parametrize(
+    "password",
+    [
+        "Birthday01011990",   # DDMMYYYY
+        "Xmas!25121999xy",    # DDMMYYYY
+        "hello19900101zz",    # YYYYMMDD
+        "usa12312000!A",      # MMDDYYYY
+        "short010190!Aa",     # DDMMYY
+        "ymd900101!AaBb",     # YYMMDD
+        "born 01/01/1990",    # separated, year last
+        "1990-01-01abc!Q",    # separated, year first
+        "dot1.1.90Abcdef",    # single-digit day and month
+        "Summer!25-12-05z",   # separated with two-digit year
+        "slashes12/25/85Qz",  # M/D/YY
+    ],
+)
+def test_date_in_password_is_flagged(password):
+    result = pc.check_password(password)
+    assert any(DATE_TIP in tip.lower() for tip in result.feedback)
+
+
+@pytest.mark.parametrize(
+    "password",
+    [
+        "Xk9$mLp2@vQ7!wR",
+        "31415926Pi!abc",    # pi digits, not a date
+        "27182818Ee!abc",    # e digits, not a date
+        "Hello1990!aBcd",    # a bare year is not a full date
+        "991399!aBcdefG",    # month 13 and day 99
+        "2024.13.01aB!",     # month 13
+        "3100!aBcdefGh",
+        "corr3ct-h0rse!Q",
+    ],
+)
+def test_password_without_date_is_not_flagged(password):
+    result = pc.check_password(password)
+    assert not any(DATE_TIP in tip.lower() for tip in result.feedback)
+
+
+def test_fullwidth_date_is_flagged():
+    result = pc.check_password("Birthday０１０１１９９０")
+    assert any(DATE_TIP in tip.lower() for tip in result.feedback)
+
+
+def test_date_lowers_the_score():
+    with_date = pc.check_password("Birthday01011990")
+    without = pc.check_password("Birthday0102199a")
+    assert any(DATE_TIP in tip.lower() for tip in with_date.feedback)
+    assert with_date.score < with_date.max_score
+    assert with_date.percentage < 93
+
+
+def test_leap_day_counts_as_a_date():
+    assert pc._has_date("x29022000y")
+    assert not pc._has_date("x31022000y")
+
+
+def test_separated_date_needs_the_same_separator():
+    assert pc._has_date("01/01/1990")
+    assert pc._has_date("01-01-1990")
+    assert not pc._has_date("01/01-1990")

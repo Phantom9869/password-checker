@@ -137,6 +137,87 @@ def _has_sequence(password: str, min_len: int = 3) -> bool:
                 return True
     return False
 
+# Dates are among the most common things people put in passwords: birthdays,
+# anniversaries and so on, written as 01011990, 1990-01-01 or 01/01/90.
+_MONTH_DAYS = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+
+
+def _valid_day_month(day: int, month: int) -> bool:
+    return 1 <= month <= 12 and 1 <= day <= _MONTH_DAYS[month - 1]
+
+
+def _valid_year(year: str) -> bool:
+    if len(year) == 2:
+        return True
+    return len(year) == 4 and 1900 <= int(year) <= 2099
+
+
+def _is_date_digits(d: str) -> bool:
+    """True if a run of 6 or 8 digits reads as a calendar date."""
+    if len(d) == 8:
+        # YYYYMMDD
+        if _valid_year(d[:4]) and _valid_day_month(int(d[6:]), int(d[4:6])):
+            return True
+        # DDMMYYYY or MMDDYYYY
+        if _valid_year(d[4:]) and (
+            _valid_day_month(int(d[:2]), int(d[2:4]))
+            or _valid_day_month(int(d[2:4]), int(d[:2]))
+        ):
+            return True
+    elif len(d) == 6:
+        # DDMMYY or MMDDYY
+        if _valid_year(d[4:]) and (
+            _valid_day_month(int(d[:2]), int(d[2:4]))
+            or _valid_day_month(int(d[2:4]), int(d[:2]))
+        ):
+            return True
+        # YYMMDD
+        if _valid_day_month(int(d[4:]), int(d[2:4])):
+            return True
+    return False
+
+
+_RE_DIGIT_RUN = re.compile(r"\d+")
+_RE_SEPARATED_DATE = re.compile(
+    r"(?<!\d)(\d{1,4})([-/.])(\d{1,2})\2(\d{1,4})(?!\d)"
+)
+
+
+def _separated_is_date(a: str, b: str, c: str) -> bool:
+    bi = int(b)
+    # Year first: 1990-01-01 or 90-01-01
+    if len(a) in (2, 4) and _valid_year(a) and len(c) <= 2 and _valid_day_month(int(c), bi):
+        if len(a) == 4 or len(c) == 2:
+            return True
+    # Year last: 01/01/1990, 1.1.90, 12-25-2020
+    if len(c) in (2, 4) and _valid_year(c) and len(a) <= 2 and (
+        _valid_day_month(int(a), bi) or _valid_day_month(bi, int(a))
+    ):
+        return True
+    return False
+
+
+def _has_date(password: str) -> bool:
+    """True if the password contains something that reads as a calendar date."""
+    p = _folded(password)
+    for run in _RE_DIGIT_RUN.findall(p):
+        # A run of exactly 6 digits can be DDMMYY, MMDDYY or YYMMDD. Longer
+        # runs are only read in 8-digit windows (DDMMYYYY, MMDDYYYY,
+        # YYYYMMDD), because 6-digit windows inside them match too easily,
+        # e.g. 31022000 would contain 102200 (Oct 22, 2000).
+        if len(run) == 6:
+            if _is_date_digits(run):
+                return True
+            continue
+        for i in range(len(run) - 8 + 1):
+            if _is_date_digits(run[i : i + 8]):
+                return True
+    for m in _RE_SEPARATED_DATE.finditer(p):
+        if _separated_is_date(m.group(1), m.group(3), m.group(4)):
+            return True
+    return False
+
+
 # --- Common password blocklist ---
 
 _COMMON: frozenset[str] = frozenset({
@@ -211,6 +292,7 @@ CHECKS: list[Check] = [
     Check(lambda p: not _is_repeated_block(p),        "Avoid repeating the same block (e.g. 'abcabc')",  weight=1.5),
     Check(lambda p: not _has_sequence(p),            "Avoid sequences (e.g. 'abc', '123', 'qwerty')",   weight=1.5),
     Check(lambda p: not _has_keyboard_column(p),     "Avoid keyboard columns (e.g. '1qaz', '2wsx')",    weight=1.5),
+    Check(lambda p: not _has_date(p),                "Avoid dates (e.g. birthdays like '01011990')",   weight=1.5),
     Check(lambda p: not _is_common(p),               "Avoid common passwords",                        weight=1.5),
 ]
 
