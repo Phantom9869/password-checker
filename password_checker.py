@@ -218,6 +218,32 @@ def _has_date(password: str) -> bool:
     return False
 
 
+# Month names and weekdays are common password ingredients, often paired
+# with a year (January2024, Monday!). Only whole words count, so
+# marching or sunny are not flagged. A camelCase join such as
+# MyMonday still counts, because the case change marks a word boundary.
+# may is left out because it is an ordinary English word.
+_CALENDAR_WORDS = (
+    "january", "february", "march", "april", "june", "july",
+    "august", "september", "october", "november", "december",
+    "monday", "tuesday", "wednesday", "thursday", "friday",
+    "saturday", "sunday",
+)
+_RE_CALENDAR_WORD = re.compile(
+    r"(?<![a-z])(?:" + "|".join(_CALENDAR_WORDS) + r")(?![a-z])"
+)
+
+
+def _has_calendar_word(password: str) -> bool:
+    """True if the password contains a month or weekday name as a whole word."""
+    folded = _folded(password)
+    # Split camelCase joins (MyMonday) before lowercasing, so a name glued
+    # to the previous word still counts as a whole word.
+    p = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", folded).lower()
+    # Undo leetspeak too, so j4nuary and m0nday are caught.
+    return any(_RE_CALENDAR_WORD.search(form) for form in _deleeted(p))
+
+
 # --- Common password blocklist ---
 
 _COMMON: frozenset[str] = frozenset({
@@ -293,6 +319,7 @@ CHECKS: list[Check] = [
     Check(lambda p: not _has_sequence(p),            "Avoid sequences (e.g. 'abc', '123', 'qwerty')",   weight=1.5),
     Check(lambda p: not _has_keyboard_column(p),     "Avoid keyboard columns (e.g. '1qaz', '2wsx')",    weight=1.5),
     Check(lambda p: not _has_date(p),                "Avoid dates (e.g. birthdays like '01011990')",   weight=1.5),
+    Check(lambda p: not _has_calendar_word(p),       "Avoid month or weekday names (e.g. 'January', 'Monday')", weight=1.5),
     Check(lambda p: not _is_common(p),               "Avoid common passwords",                        weight=1.5),
 ]
 

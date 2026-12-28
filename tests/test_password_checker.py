@@ -403,3 +403,48 @@ def test_separated_date_needs_the_same_separator():
     assert pc._has_date("01/01/1990")
     assert pc._has_date("01-01-1990")
     assert not pc._has_date("01/01-1990")
+
+
+CALENDAR_WORD_TIP = "month or weekday"
+
+
+@pytest.mark.parametrize("password", [
+    "January2024!",
+    "MyMonday$Pass",
+    "sunday-Funday9",
+    "december_Rose#7",
+    "Friday",
+    "SummerMonday!42",
+])
+def test_month_or_weekday_name_is_flagged(password):
+    result = pc.check_password(password)
+    assert any(CALENDAR_WORD_TIP in tip.lower() for tip in result.feedback)
+
+
+def test_leetspeak_month_or_weekday_is_flagged():
+    assert pc._has_calendar_word("j4nuary!")
+    assert pc._has_calendar_word("M0nday#1")
+
+
+def test_fullwidth_month_name_is_flagged():
+    assert pc._has_calendar_word("Ｊａｎｕａｒｙ")
+
+
+@pytest.mark.parametrize("password", [
+    "marching#Band7",
+    "sunnyDay$42x",
+    "Maybe!Later88",
+    "Orange!River$91",
+    "octagon#Lamp3",
+])
+def test_word_containing_month_letters_is_not_flagged(password):
+    assert not pc._has_calendar_word(password)
+    result = pc.check_password(password)
+    assert not any(CALENDAR_WORD_TIP in tip.lower() for tip in result.feedback)
+
+
+def test_month_name_lowers_the_score():
+    with_month = pc.check_password("January!River$91")
+    without = pc.check_password("Jantasy!River$91")
+    assert any(CALENDAR_WORD_TIP in tip.lower() for tip in with_month.feedback)
+    assert with_month.score < without.score
