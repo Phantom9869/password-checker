@@ -281,8 +281,13 @@ def test_single_repeated_character_is_not_also_a_block():
 
 def test_doubled_common_password_scores_lower_than_before():
     # "passwordpassword" used to score MEDIUM 77% with no hint about the repeat.
+    # The percentage moves whenever a check is added, so compare against the
+    # same checks with the repeated-block rule left out instead.
     result = pc.check_password("passwordpassword")
-    assert result.percentage < 77
+    without_rule = [c for c in pc.CHECKS if "repeating the same block" not in c.tip]
+    before = pc.check_password("passwordpassword", without_rule)
+    assert result.percentage < before.percentage
+    assert any("repeating the same block" in tip for tip in result.feedback)
 
 
 @pytest.mark.parametrize("password", [
@@ -448,3 +453,43 @@ def test_month_name_lowers_the_score():
     without = pc.check_password("Jantasy!River$91")
     assert any(CALENDAR_WORD_TIP in tip.lower() for tip in with_month.feedback)
     assert with_month.score < without.score
+
+
+def _keypad_flagged(password):
+    return any("keypad patterns" in tip for tip in pc.check_password(password).feedback)
+
+
+@pytest.mark.parametrize(
+    "password",
+    ["2580", "0852", "1470xK", "Mk9#741pL", "963qWe!rT", "159xKv!", "951xKv!", "753xKv!", "357xKv!", "Xk2ws8520"],
+)
+def test_keypad_line_is_flagged(password):
+    assert _keypad_flagged(password)
+
+
+@pytest.mark.parametrize(
+    "password",
+    ["Xk9#mQ2vLp7!", "Tr0ub4dor&3", "74mango!Kq", "58Lm!qPz", "Orange!River$91"],
+)
+def test_password_without_keypad_line_is_not_flagged(password):
+    assert not _keypad_flagged(password)
+
+
+def test_fullwidth_keypad_line_is_flagged():
+    assert _keypad_flagged("２５８０xKv!")
+
+
+def test_keypad_line_lowers_the_score():
+    flagged = pc.check_password("2580xKv!mQ")
+    plain = pc.check_password("2680xKv!mQ")
+    assert flagged.score < plain.score
+
+
+def test_two_digit_keypad_piece_is_not_flagged():
+    assert not pc._has_keypad_line("25xKv!mQ")
+    assert not pc._has_keypad_line("85xKv!mQ")
+
+
+def test_keypad_check_is_weighted_like_other_patterns():
+    check = next(c for c in pc.CHECKS if "keypad" in c.tip)
+    assert check.weight == 1.5

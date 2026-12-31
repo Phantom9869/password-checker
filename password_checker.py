@@ -137,6 +137,24 @@ def _has_sequence(password: str, min_len: int = 3) -> bool:
                 return True
     return False
 
+# Straight lines on the numeric keypad, which is laid out differently from
+# the number row: 7 8 9 on top, then 4 5 6, 1 2 3, and 0 under 2.
+# Columns run 741, 852, 963 and 0852; diagonals run 753, 951, 159 and 357.
+# Horizontal keypad runs such as 456 are already caught as digit sequences.
+_KEYPAD_LINES = ("7410", "8520", "9630", "753", "951")
+
+
+def _has_keypad_line(password: str, min_len: int = 3) -> bool:
+    """True if the password contains a straight keypad run (forward or reversed)."""
+    p = _folded(password)
+    for line in _KEYPAD_LINES:
+        for i in range(len(line) - min_len + 1):
+            chunk = line[i : i + min_len]
+            if chunk in p or chunk[::-1] in p:
+                return True
+    return False
+
+
 # Dates are among the most common things people put in passwords: birthdays,
 # anniversaries and so on, written as 01011990, 1990-01-01 or 01/01/90.
 _MONTH_DAYS = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
@@ -318,6 +336,7 @@ CHECKS: list[Check] = [
     Check(lambda p: not _is_repeated_block(p),        "Avoid repeating the same block (e.g. 'abcabc')",  weight=1.5),
     Check(lambda p: not _has_sequence(p),            "Avoid sequences (e.g. 'abc', '123', 'qwerty')",   weight=1.5),
     Check(lambda p: not _has_keyboard_column(p),     "Avoid keyboard columns (e.g. '1qaz', '2wsx')",    weight=1.5),
+    Check(lambda p: not _has_keypad_line(p),         "Avoid keypad patterns (e.g. '2580', '159')",      weight=1.5),
     Check(lambda p: not _has_date(p),                "Avoid dates (e.g. birthdays like '01011990')",   weight=1.5),
     Check(lambda p: not _has_calendar_word(p),       "Avoid month or weekday names (e.g. 'January', 'Monday')", weight=1.5),
     Check(lambda p: not _is_common(p),               "Avoid common passwords",                        weight=1.5),
